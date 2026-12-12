@@ -1,0 +1,37 @@
+---
+import Base from '../../layouts/Base.astro';
+import { ARSENAL } from '../../data/arsenal';
+import { t, type UIKey } from '../../data/i18n';
+import { LANGS, type Lang } from '../../data/types';
+
+export function getStaticPaths() {
+  return LANGS.map((lang) => ({ params: { lang } }));
+}
+const lang = Astro.params.lang as Lang;
+const L = (k: UIKey) => t(lang, k);
+---
+
+<Base title={L('nav_arsenal')} lang={lang} active="arsenal">
+  <h1>🧰 {L('nav_arsenal')}</h1>
+  <p class="muted" style="max-width:640px;">{L('arsenal_intro')}</p>
+
+  {
+    ARSENAL.map((group) => (
+      <section style="margin:26px 0;">
+        <h2 style="font-size:1rem;letter-spacing:1px;text-transform:uppercase;color:var(--cyan);">{group.title[lang]}</h2>
+        <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(280px,1fr));">
+          {group.tools.map((tool) => (
+            <a href={tool.url} target="_blank" rel="noopener" class="panel" style="padding:14px 16px;display:block;">
+              <strong style="color:var(--neon);">{tool.name} ↗</strong>
+              <p class="muted" style="margin:6px 0 0;font-size:.84rem;">{tool.desc[lang]}</p>
+            </a>
+          ))}
+        </div>
+      </section>
+    ))
+  }
+
+  <div class="ethics" style="margin-top:26px;">
+    <span>⚠</span><span>{L('ethics_banner')}</span>
+  </div>
+</Base>

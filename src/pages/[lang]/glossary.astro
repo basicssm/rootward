@@ -1,0 +1,42 @@
+---
+import Base from '../../layouts/Base.astro';
+import { GLOSSARY } from '../../data/glossary';
+import { t, type UIKey } from '../../data/i18n';
+import { LANGS, type Lang } from '../../data/types';
+
+export function getStaticPaths() {
+  return LANGS.map((lang) => ({ params: { lang } }));
+}
+const lang = Astro.params.lang as Lang;
+const L = (k: UIKey) => t(lang, k);
+const terms = [...GLOSSARY].sort((a, b) => a.term.localeCompare(b.term));
+---
+
+<Base title={L('nav_glossary')} lang={lang} active="glossary">
+  <h1>📟 {L('nav_glossary')}</h1>
+  <p class="muted" style="max-width:640px;">{L('glossary_intro')}</p>
+
+  <input id="gsearch" class="flag-input" style="color:var(--fg);margin:16px 0 22px;max-width:420px;" placeholder={L('search')} />
+
+  <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr));">
+    {
+      terms.map((term) => (
+        <div class="panel gterm" data-term={(term.term + ' ' + term.def[lang]).toLowerCase()} style="padding:14px 16px;">
+          <strong style="color:var(--neon);font-size:1rem;">{term.term}</strong>
+          <p class="muted" style="margin:6px 0 0;font-size:.86rem;">{term.def[lang]}</p>
+        </div>
+      ))
+    }
+  </div>
+</Base>
+
+<script>
+  const input = document.getElementById('gsearch') as HTMLInputElement;
+  input?.addEventListener('input', () => {
+    const q = input.value.toLowerCase().trim();
+    document.querySelectorAll('.gterm').forEach((el) => {
+      const hit = (el.getAttribute('data-term') || '').includes(q);
+      (el as HTMLElement).style.display = hit ? '' : 'none';
+    });
+  });
+</script>

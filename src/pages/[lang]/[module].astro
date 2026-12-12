@@ -1,0 +1,316 @@
+---
+import Base from '../../layouts/Base.astro';
+import { MODULES } from '../../data/modules';
+import { t, type UIKey } from '../../data/i18n';
+import { LANGS, type Lang } from '../../data/types';
+
+export function getStaticPaths() {
+  return LANGS.flatMap((lang) =>
+    MODULES.map((m) => ({ params: { lang, module: m.id }, props: { m } }))
+  );
+}
+
+const lang = Astro.params.lang as Lang;
+const { m } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const p = (path: string) => `${base}/${lang}${path}`;
+const L = (k: UIKey) => t(lang, k);
+
+const idx = MODULES.findIndex((x) => x.id === m.id);
+const prev = MODULES[idx - 1];
+const next = MODULES[idx + 1];
+
+// serialize the quiz with answers so the client can grade; this is a learning
+// app, not an exam — answers in the bundle are acceptable and keep it backendless.
+const quizData = m.quiz.map((q) => ({
+  q: q.q[lang],
+  options: q.options[lang],
+  answer: q.answer,
+  explain: q.explain[lang],
+}));
+---
+
+<Base title={m.title[lang]} lang={lang} active="map">
+  <a href={p('/')} class="muted" style="font-size:.82rem;">← {L('nav_map')}</a>
+
+  <!-- header -->
+  <section class={`panel tier-${m.tier}`} style="padding:26px 28px;margin:12px 0 24px;border-left:4px solid var(--tc);position:relative;">
+    <div style="display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap;">
+      <div style="font-size:3rem;line-height:1;">{m.icon}</div>
+      <div style="flex:1;min-width:240px;">
+        <div class="badge" style="color:var(--tc);border-color:var(--tc)">{L('module')} {String(m.num).padStart(2, '0')} · {L(('tier_' + m.tier) as UIKey)}</div>
+        <h1 style="font-size:2rem;margin:.3em 0 .2em;">{m.title[lang]}</h1>
+        <p class="muted" style="margin:0;">{m.tagline[lang]}</p>
+      </div>
+      <div class="badge" id="mod-status" style="align-self:center;">⏱ {m.minutes} {L('minutes')}</div>
+    </div>
+  </section>
+
+  <!-- objectives -->
+  <section class="panel" style="padding:20px 24px;margin-bottom:24px;">
+    <h2 style="font-size:1rem;letter-spacing:1px;text-transform:uppercase;color:var(--cyan);margin-top:0;">🎯 {L('objectives')}</h2>
+    <ul style="margin:0;columns:2;column-gap:30px;">
+      {m.objectives[lang].map((o) => <li style="margin-bottom:6px;break-inside:avoid;">{o}</li>)}
+    </ul>
+  </section>
+
+  <!-- lessons -->
+  <section style="margin-bottom:24px;">
+    <h2 style="font-size:1rem;letter-spacing:1px;text-transform:uppercase;color:var(--neon);">📖 {L('lessons')}</h2>
+    {
+      m.lessons.map((lesson, i) => (
+        <details class="panel" open={i === 0} style="margin-bottom:12px;padding:0;">
+          <summary style="cursor:pointer;padding:14px 20px;font-weight:700;list-style:none;display:flex;gap:10px;align-items:center;">
+            <span style="color:var(--neon-dim);font-size:.8rem;">{String(i + 1).padStart(2, '0')}</span>
+            {lesson.title[lang]}
+          </summary>
+          <div class="lesson-body" style="padding:2px 22px 18px;" set:html={lesson.body[lang]} />
+        </details>
+      ))
+    }
+    <button class="btn ghost" id="read-btn" style="margin-top:6px;">✓ {L('mark_done')} (+50 XP)</button>
+  </section>
+
+  {
+    m.commands && (
+      <section class="panel" style="padding:20px 24px;margin-bottom:24px;">
+        <h2 style="font-size:1rem;letter-spacing:1px;text-transform:uppercase;color:var(--purple);margin-top:0;">⌨ {L('commands')}</h2>
+        <div style="display:grid;gap:8px;">
+          {m.commands.map((c) => (
+            <div style="display:grid;grid-template-columns:minmax(240px,2fr) 3fr;gap:12px;align-items:center;padding:7px 0;border-bottom:1px solid var(--border);">
+              <code style="white-space:pre-wrap;">{c.cmd}</code>
+              <span class="muted" style="font-size:.84rem;">{c.explain[lang]}</span>
+            </div>
+          ))}
+        </div>
+      </section>
+    )
+  }
+
+  <!-- lab -->
+  <section class="panel" style="padding:20px 24px;margin-bottom:24px;border-left:3px solid var(--orange);">
+    <h2 style="font-size:1rem;letter-spacing:1px;text-transform:uppercase;color:var(--orange);margin-top:0;">🧪 {L('lab')}</h2>
+    <div class="lesson-body" set:html={m.lab[lang]} />
+  </section>
+
+  <!-- resources -->
+  <section class="panel" style="padding:20px 24px;margin-bottom:24px;">
+    <h2 style="font-size:1rem;letter-spacing:1px;text-transform:uppercase;color:var(--cyan);margin-top:0;">🔗 {L('resources')}</h2>
+    <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr));">
+      {
+        m.resources.map((r) => (
+          <a href={r.url} target="_blank" rel="noopener" class="panel" style="padding:12px 14px;display:block;">
+            <strong style="color:var(--cyan);">{r.name} ↗</strong>
+            <div class="muted" style="font-size:.8rem;">{r.note[lang]}</div>
+          </a>
+        ))
+      }
+    </div>
+  </section>
+
+  <!-- quiz -->
+  <section class="panel" style="padding:20px 24px;margin-bottom:24px;" id="quiz">
+    <h2 style="font-size:1rem;letter-spacing:1px;text-transform:uppercase;color:var(--yellow);margin-top:0;">🧠 {L('quiz')} <span class="muted" style="font-size:.8rem;">(+100 XP)</span></h2>
+    <div id="quiz-body"></div>
+    <button class="btn" id="quiz-submit" style="margin-top:14px;">{L('submit')}</button>
+    <span id="quiz-result" style="margin-left:14px;"></span>
+  </section>
+
+  <!-- challenge -->
+  <section class="panel" style="padding:22px 24px;margin-bottom:28px;border:1px solid var(--neon-dim);box-shadow:0 0 30px rgba(51,255,94,.08);" id="chal">
+    <h2 style="font-size:1rem;letter-spacing:1px;text-transform:uppercase;color:var(--magenta);margin-top:0;">🏴 {L('challenge')}: {m.challenge.title[lang]} <span class="muted" style="font-size:.8rem;">(+{m.challenge.xp} XP)</span></h2>
+    <p set:html={m.challenge.prompt[lang]}></p>
+    {m.challenge.data && <pre>{m.challenge.data}</pre>}
+
+    {
+      m.challenge.widget === 'login' && (
+        <div class="panel" style="padding:16px;margin:14px 0;border:1px dashed var(--border-glow);max-width:360px;">
+          <div class="muted" style="font-size:.75rem;letter-spacing:2px;text-transform:uppercase;color:var(--magenta);">NeonCorp // admin</div>
+          <input id="np-user" class="flag-input" style="margin-top:10px;color:var(--fg)" placeholder="username" value="admin" />
+          <input id="np-pass" type="password" class="flag-input" style="margin-top:8px;color:var(--fg)" placeholder="password" />
+          <button class="btn ghost" id="np-login" style="margin-top:10px;">login</button>
+          <div id="np-msg" style="margin-top:8px;font-size:.84rem;"></div>
+        </div>
+      )
+    }
+
+    <div style="display:flex;gap:10px;margin:14px 0 6px;flex-wrap:wrap;">
+      <input id="flag" class="flag-input" style="flex:1;min-width:220px;" placeholder={L('flag_placeholder')} />
+      <button class="btn" id="flag-submit">{L('submit')}</button>
+    </div>
+    <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;">
+      <button class="btn ghost" id="hint-btn" style="font-size:.8rem;padding:6px 12px;">💡 {L('hint')}</button>
+      <span id="flag-result"></span>
+    </div>
+    <div id="hint-box" class="callout" style="display:none;margin-top:12px;" set:html={m.challenge.hint[lang]}></div>
+  </section>
+
+  <!-- nav -->
+  <nav style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+    {prev ? <a class="btn ghost" href={p('/' + prev.id)}>← {prev.icon} {prev.title[lang]}</a> : <span></span>}
+    {next ? <a class="btn" href={p('/' + next.id)}>{L('next')}: {next.icon} {next.title[lang]} →</a> : <a class="btn" href={p('/profile')}>🏆 {L('nav_profile')} →</a>}
+  </nav>
+
+  {m.challenge.sourceSecret && <div set:html={`<!-- ${m.challenge.sourceSecret} -->`} />}
+</Base>
+
+<script define:vars={{ modId: m.id, chalHash: m.challenge.hash, chalXp: m.challenge.xp, modXp: m.xp, quizData, widget: m.challenge.widget || null, lang }}>
+  import { load, save, addXp, grant, sha256, toast } from '../../scripts/game';
+
+  const S = () => load();
+
+  // ── mark read ──
+  const readBtn = document.getElementById('read-btn');
+  function paintRead() {
+    const st = S();
+    if (st.lessonsRead.includes(modId)) {
+      readBtn.textContent = '✓ ' + (lang === 'es' ? 'Briefing leído' : 'Briefing read');
+      readBtn.disabled = true;
+    }
+  }
+  paintRead();
+  readBtn?.addEventListener('click', () => {
+    const st = S();
+    if (st.lessonsRead.includes(modId)) return;
+    st.lessonsRead.push(modId);
+    addXp(st, 50);
+    if (st.lessonsRead.length >= 6) grant(st, 'scholar');
+    save(st);
+    paintRead();
+    toast('+50 XP', lang === 'es' ? 'Briefing completado' : 'Briefing complete');
+  });
+
+  // ── quiz ──
+  const qbody = document.getElementById('quiz-body');
+  quizData.forEach((q, qi) => {
+    const block = document.createElement('div');
+    block.style.marginBottom = '16px';
+    block.innerHTML = `<p style="font-weight:700;margin:.4em 0;">${qi + 1}. ${q.q}</p>`;
+    q.options.forEach((opt, oi) => {
+      const id = `q${qi}o${oi}`;
+      const lbl = document.createElement('label');
+      lbl.style.cssText = 'display:block;padding:7px 12px;margin:5px 0;border:1px solid var(--border);border-radius:6px;cursor:pointer;';
+      lbl.innerHTML = `<input type="radio" name="q${qi}" value="${oi}" style="margin-right:8px;"> ${opt}`;
+      lbl.setAttribute('data-q', String(qi));
+      lbl.setAttribute('data-o', String(oi));
+      block.appendChild(lbl);
+    });
+    const exp = document.createElement('div');
+    exp.className = 'callout';
+    exp.style.cssText = 'display:none;font-size:.84rem;';
+    exp.id = `exp${qi}`;
+    exp.textContent = q.explain;
+    block.appendChild(exp);
+    qbody.appendChild(block);
+  });
+
+  function paintQuiz() {
+    if (S().quizzes.includes(modId)) {
+      document.getElementById('quiz-result').innerHTML = `<span class="result-ok">✓ ${lang === 'es' ? 'Test superado' : 'Quiz passed'}</span>`;
+    }
+  }
+  paintQuiz();
+
+  document.getElementById('quiz-submit')?.addEventListener('click', () => {
+    let correct = 0;
+    quizData.forEach((q, qi) => {
+      const sel = document.querySelector(`input[name="q${qi}"]:checked`);
+      const exp = document.getElementById(`exp${qi}`);
+      if (exp) exp.style.display = 'block';
+      document.querySelectorAll(`label[data-q="${qi}"]`).forEach((lbl) => {
+        const o = Number(lbl.getAttribute('data-o'));
+        if (o === q.answer) lbl.style.borderColor = 'var(--neon)';
+        else if (sel && Number(sel.value) === o) lbl.style.borderColor = 'var(--red)';
+      });
+      if (sel && Number(sel.value) === q.answer) correct++;
+    });
+    const res = document.getElementById('quiz-result');
+    const passed = correct === quizData.length;
+    if (passed) {
+      const st = S();
+      const firstTry = !st.quizzes.includes(modId);
+      if (firstTry) {
+        st.quizzes.push(modId);
+        addXp(st, 100);
+        grant(st, 'quiz_ace');
+        save(st);
+        toast('+100 XP', (lang === 'es' ? 'Test superado' : 'Quiz passed') + ` (${correct}/${quizData.length})`);
+      }
+      res.innerHTML = `<span class="result-ok">✓ ${correct}/${quizData.length}</span>`;
+    } else {
+      res.innerHTML = `<span class="result-bad">${correct}/${quizData.length} — ${lang === 'es' ? 'Necesitas 100%' : 'Need 100%'}</span>`;
+    }
+  });
+
+  // ── hint ──
+  document.getElementById('hint-btn')?.addEventListener('click', () => {
+    document.getElementById('hint-box').style.display = 'block';
+    const st = S();
+    if (!st.hintsUsed.includes(modId)) { st.hintsUsed.push(modId); save(st); }
+  });
+
+  // ── login widget (client-side-only "auth" to teach never-trust-the-client) ──
+  if (widget === 'login') {
+    // real check lives here, in the shipped JS — the whole point of the lesson
+    const SECRET = atob('ZmxhZ3tuZXZlcl90cnVzdF90aGVfY2xpZW50fQ==');
+    const PASS = atob('TjNvbl9DMXR5XzIwNzc=');
+    document.getElementById('np-login')?.addEventListener('click', () => {
+      const u = (document.getElementById('np-user')).value;
+      const pw = (document.getElementById('np-pass')).value;
+      const msg = document.getElementById('np-msg');
+      if (u === 'admin' && pw === PASS) {
+        msg.innerHTML = `<span class="result-ok">Welcome, admin. ${SECRET}</span>`;
+      } else {
+        msg.innerHTML = `<span class="result-bad">Invalid credentials. (the check is in your browser…)</span>`;
+      }
+    });
+  }
+
+  // ── flag submit ──
+  function paintFlag() {
+    if (S().flags.includes(chalHash)) {
+      document.getElementById('flag-result').innerHTML = `<span class="result-ok">✓ ${lang === 'es' ? 'Ya capturada' : 'Already captured'}</span>`;
+      document.getElementById('flag').value = '••••••••••';
+    }
+  }
+  paintFlag();
+
+  document.getElementById('flag-submit')?.addEventListener('click', submitFlag);
+  document.getElementById('flag')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') submitFlag(); });
+
+  async function submitFlag() {
+    const val = (document.getElementById('flag')).value;
+    const res = document.getElementById('flag-result');
+    const st = S();
+    if (st.flags.includes(chalHash)) { paintFlag(); return; }
+    const h = await sha256(val);
+    if (h === chalHash) {
+      const hinted = st.hintsUsed.includes(modId);
+      const gain = hinted ? Math.round(chalXp * 0.75) : chalXp;
+      st.flags.push(chalHash);
+      if (st.flags.length === 1) grant(st, 'first_blood');
+      const noHintFlags = st.flags.filter((_f) => true).length;
+      if (!hinted) {
+        const cnt = (st.noHintCount || 0) + 1;
+        st.noHintCount = cnt;
+        if (cnt >= 5) grant(st, 'no_hints');
+      }
+      addXp(st, gain);
+      // half-way achievement is evaluated by comparing completed modules
+      save(st);
+      res.innerHTML = `<span class="result-ok">✓ ${lang === 'es' ? 'ACCESO CONCEDIDO' : 'ACCESS GRANTED'} +${gain} XP</span>`;
+      toast('🏴 ' + (lang === 'es' ? 'Flag capturada' : 'Flag captured'), `+${gain} XP`);
+      document.getElementById('flag').value = '••••••••••';
+      checkHalf();
+    } else {
+      res.innerHTML = `<span class="result-bad">✗ ${lang === 'es' ? 'ACCESO DENEGADO' : 'ACCESS DENIED'}</span>`;
+    }
+  }
+
+  function checkHalf() {
+    // lazy import module list via a global the profile page also uses
+    const st = S();
+    if (st.flags.length >= Math.ceil(12 / 2) && st.flags.length === 6) grant(st, 'half');
+    save(st);
+  }
+</script>

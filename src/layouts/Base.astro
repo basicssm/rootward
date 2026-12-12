@@ -1,0 +1,310 @@
+---
+import '../styles/global.css';
+import { t, type UIKey } from '../data/i18n';
+import type { Lang } from '../data/types';
+
+interface Props {
+  title: string;
+  lang: Lang;
+  active?: string;
+}
+const { title, lang, active } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const p = (path: string) => `${base}/${lang}${path}`;
+const L = (k: UIKey) => t(lang, k);
+const rest = Astro.url.pathname.replace(base, '').replace(/^\/(en|es)/, '');
+const desc = t(lang, 'tagline');
+const ogTitle = `${title} · Rootward`;
+const site = Astro.site ?? new URL('https://rootward.example');
+const ogImage = new URL(`${base}/og.png`, site).href;
+const canonical = new URL(Astro.url.pathname, site).href;
+---
+
+<!DOCTYPE html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" type="image/svg+xml" href={`${base}/favicon.svg`} />
+    <script is:inline>
+      (function () {
+        try {
+          var t = localStorage.getItem('rootward.theme');
+          if (t !== 'light' && t !== 'dark') {
+            t = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+          }
+          document.documentElement.setAttribute('data-theme', t);
+        } catch (e) {
+          document.documentElement.setAttribute('data-theme', 'dark');
+        }
+      })();
+    </script>
+    <title>{title} · Rootward</title>
+    <meta name="description" content={desc} />
+    <meta name="theme-color" content="#212121" />
+    <link rel="canonical" href={canonical} />
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Rootward" />
+    <meta property="og:locale" content={lang === 'es' ? 'es_ES' : 'en_US'} />
+    <meta property="og:title" content={ogTitle} />
+    <meta property="og:description" content={desc} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={ogTitle} />
+    <meta name="twitter:description" content={desc} />
+    <meta name="twitter:image" content={ogImage} />
+  </head>
+  <body>
+    <header class="nav">
+      <div class="wrap-wide nav-inner">
+        <a class="logo" href={p('/')}>&gt;_ Root<span class="accent">ward</span></a>
+        <nav class="nav-links">
+          <a href={p('/')} class={active === 'map' ? 'active' : ''}>{L('nav_map')}</a>
+          <a href={p('/ctf')} class={active === 'ctf' ? 'active' : ''}>{L('nav_ctf')}</a>
+          <a href={p('/glossary')} class={active === 'glossary' ? 'active' : ''}>{L('nav_glossary')}</a>
+          <a href={p('/arsenal')} class={active === 'arsenal' ? 'active' : ''}>{L('nav_arsenal')}</a>
+          <a href={p('/profile')} class={active === 'profile' ? 'active' : ''}>{L('nav_profile')}</a>
+        </nav>
+        <div class="nav-right">
+          <a class="xp-chip" href={p('/profile')} title="XP">
+            <span class="rank-dot" id="nav-rank-dot"></span>
+            <span id="nav-rank" class="muted">—</span>
+            <b id="nav-xp">0</b> {L('xp')}
+          </a>
+          <div class="lang-toggle">
+            <a href={`${base}/en${rest}`} class={lang === 'en' ? 'on' : ''} data-lang="en">EN</a>
+            <a href={`${base}/es${rest}`} class={lang === 'es' ? 'on' : ''} data-lang="es">ES</a>
+          </div>
+          <button class="theme-btn" id="theme-btn" type="button" title="Toggle light/dark">☾ DARK</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="wrap-wide" style="padding-top:26px;padding-bottom:60px;">
+      <slot />
+    </main>
+
+    <footer class="wrap-wide" style="border-top:1px solid var(--border);padding:22px 20px;color:var(--fg-dim);font-size:.8rem;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+      <span>&gt;_ Root<span style="color:var(--neon)">ward</span> — {L('footer')}</span>
+      <span>{L('terminal_hint')}</span>
+    </footer>
+
+    <!-- hidden terminal -->
+    <div id="terminal">
+      <div class="term-head">
+        <span>root@rootward:~# — toolkit</span>
+        <span class="term-dim">ESC / ` to close · type "help"</span>
+      </div>
+      <div class="term-out" id="term-out"></div>
+      <div class="term-in-row">
+        <span class="ps">root@rootward:~#</span>
+        <input id="term-in" autocomplete="off" spellcheck="false" />
+      </div>
+    </div>
+
+    <div id="toasts"></div>
+
+    <script>
+      import { load, save, rankFor, grant, touchStreak } from '../scripts/game';
+      import { MODULES } from '../data/modules';
+      import { GLOSSARY } from '../data/glossary';
+
+      const BASE = import.meta.env.BASE_URL.replace(/\/$/, '');
+      const s = load();
+      const urlLang = location.pathname.includes('/es') ? 'es' : 'en';
+      if (s.lang !== urlLang) { s.lang = urlLang as any; }
+      if (!s.achievements.includes('boot')) grant(s, 'boot');
+      touchStreak(s);
+      save(s);
+
+      function paintChip(st: any) {
+        const r = rankFor(st.xp);
+        const xpEl = document.getElementById('nav-xp');
+        const rk = document.getElementById('nav-rank');
+        const dot = document.getElementById('nav-rank-dot') as HTMLElement | null;
+        if (xpEl) xpEl.textContent = String(st.xp);
+        if (rk) rk.textContent = r.name[st.lang] || r.name.en;
+        if (dot) { dot.style.background = r.color; dot.style.color = r.color; }
+      }
+      paintChip(s);
+      window.addEventListener('rootward:update', (e: any) => paintChip(e.detail));
+
+      document.querySelectorAll('[data-lang]').forEach((a) =>
+        a.addEventListener('click', () => {
+          const st = load(); st.lang = (a as HTMLElement).dataset.lang as any; save(st);
+        })
+      );
+
+      // ── light / dark theme toggle ──
+      const themeBtn = document.getElementById('theme-btn');
+      function paintTheme() {
+        const cur = document.documentElement.getAttribute('data-theme') || 'dark';
+        if (themeBtn) themeBtn.textContent = cur === 'light' ? '☀ LIGHT' : '☾ DARK';
+      }
+      paintTheme();
+      themeBtn?.addEventListener('click', () => {
+        const cur = document.documentElement.getAttribute('data-theme') || 'dark';
+        const next = cur === 'light' ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', next);
+        try { localStorage.setItem('rootward.theme', next); } catch { /* ignore */ }
+        paintTheme();
+      });
+
+      // ── hidden terminal toolkit ──
+      const term = document.getElementById('terminal')!;
+      const out = document.getElementById('term-out')!;
+      const inp = document.getElementById('term-in') as HTMLInputElement;
+      function print(html: string, cls = '') {
+        const d = document.createElement('div');
+        if (cls) d.className = cls;
+        d.innerHTML = html;
+        out.appendChild(d);
+        out.scrollTop = out.scrollHeight;
+      }
+      function openTerm() {
+        term.classList.add('open');
+        if (!out.childElementCount) print('Rootward shell v2.0 — navigate with <span class="term-ok">ls</span>, <span class="term-ok">goto</span>, <span class="term-ok">search</span> · <span class="term-ok">help</span> for all', 'term-dim');
+        const st = load(); if (!st.achievements.includes('terminal')) { grant(st, 'terminal'); save(st); }
+        setTimeout(() => inp.focus(), 50);
+      }
+      function closeTerm() { term.classList.remove('open'); }
+
+      document.addEventListener('keydown', (e) => {
+        const typing = ['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName || '');
+        if (e.key === '`' && !typing) { e.preventDefault(); term.classList.contains('open') ? closeTerm() : openTerm(); }
+        if (e.key === 'Escape') closeTerm();
+      });
+
+      const rot13 = (str: string) => str.replace(/[a-z]/gi, (c) => {
+        const b = c <= 'Z' ? 65 : 97;
+        return String.fromCharCode(((c.charCodeAt(0) - b + 13) % 26) + b);
+      });
+
+      const esc = (x: string) => x.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c] as string));
+      const lang = () => (load().lang as 'en' | 'es') || urlLang;
+      const go = (path: string) => { location.href = `${BASE}/${lang()}${path}`; };
+      const PAGES: Record<string, string> = { map: '/', home: '/', roadmap: '/', ctf: '/ctf', glossary: '/glossary', arsenal: '/arsenal', profile: '/profile' };
+
+      function moduleDone(st: any, m: any) {
+        return st.lessonsRead.includes(m.id) && st.quizzes.includes(m.id) && st.flags.includes(m.challenge.hash);
+      }
+      function findModule(q: string) {
+        q = q.trim().toLowerCase();
+        return MODULES.find((m) => m.id === q || String(m.num) === q || String(m.num).padStart(2, '0') === q);
+      }
+
+      const commands: Record<string, (arg: string) => void | Promise<void>> = {
+        help: () => print(
+          [
+            '<span class="term-ok">navigation</span>',
+            '  ls                list all modules + status',
+            '  goto &lt;id|n|page&gt;  open a module or page (ctf, profile…)',
+            '  man &lt;id|n&gt;        show a module briefing summary',
+            '  search &lt;term&gt;     search modules & glossary',
+            '  progress          your completion & rank',
+            '  theme [light|dark]  switch colour theme',
+            '<span class="term-ok">crypto toolkit</span>',
+            '  decode/encode &lt;b64&gt;   rot13 &lt;t&gt;   reverse &lt;t&gt;',
+            '  hex/unhex &lt;t&gt;         sha256 &lt;t&gt;',
+            '  whoami            clear',
+          ].join('\n')
+        ),
+        ls: () => {
+          const st = load();
+          const lines = MODULES.map((m) => {
+            const mark = moduleDone(st, m) ? '<span class="term-ok">[x]</span>' : '[ ]';
+            return `  ${String(m.num).padStart(2, '0')}  ${mark}  ${m.icon} ${esc(m.title[lang()])}`;
+          });
+          print('<span class="term-dim">NUM  DONE  MODULE</span>\n' + lines.join('\n'));
+        },
+        goto: (a) => {
+          const key = a.trim().toLowerCase();
+          if (!key) return print('usage: goto &lt;id|number|page&gt;', 'term-err');
+          if (PAGES[key] !== undefined) return go(PAGES[key]);
+          const m = findModule(key);
+          if (m) return go('/' + m.id);
+          print('no such module/page: ' + esc(key) + ' (try "ls")', 'term-err');
+        },
+        open: (a) => commands.goto(a),
+        cd: (a) => commands.goto(a),
+        man: (a) => {
+          const m = findModule(a);
+          if (!m) return print('usage: man &lt;id|number&gt;   (see "ls")', 'term-err');
+          print(
+            `<span class="term-ok">${String(m.num).padStart(2, '0')} · ${esc(m.title[lang()])}</span>\n` +
+            `${esc(m.tagline[lang()])}\n` +
+            `<span class="term-dim">objectives:</span>\n` +
+            m.objectives[lang()].map((o) => '  - ' + esc(o)).join('\n') +
+            `\n<span class="term-dim">type</span> goto ${m.id} <span class="term-dim">to open.</span>`
+          );
+        },
+        search: (a) => {
+          const q = a.trim().toLowerCase();
+          if (!q) return print('usage: search &lt;term&gt;', 'term-err');
+          const mods = MODULES.filter((m) => (m.title[lang()] + ' ' + m.tagline[lang()] + ' ' + m.id).toLowerCase().includes(q));
+          const terms = GLOSSARY.filter((t) => (t.term + ' ' + t.def[lang()]).toLowerCase().includes(q)).slice(0, 8);
+          if (!mods.length && !terms.length) return print('no matches for "' + esc(q) + '"', 'term-dim');
+          if (mods.length) print('<span class="term-dim">modules:</span>\n' + mods.map((m) => `  ${String(m.num).padStart(2, '0')} ${esc(m.title[lang()])}  <span class="term-dim">→ goto ${m.id}</span>`).join('\n'));
+          if (terms.length) print('<span class="term-dim">glossary:</span>\n' + terms.map((t) => `  <span class="term-ok">${esc(t.term)}</span> — ${esc(t.def[lang()])}`).join('\n'));
+        },
+        progress: () => {
+          const st = load();
+          const done = MODULES.filter((m) => moduleDone(st, m)).length;
+          const r = rankFor(st.xp);
+          const pct = Math.round((done / MODULES.length) * 100);
+          const bars = '█'.repeat(Math.round(pct / 5)).padEnd(20, '░');
+          print(`[${bars}] ${pct}%\n${done}/${MODULES.length} modules · ${st.flags.length}/${MODULES.length} flags · ${st.xp} XP · ${esc(r.name[lang()])}`, 'term-ok');
+        },
+        theme: (a) => {
+          const want = a.trim().toLowerCase();
+          const cur = document.documentElement.getAttribute('data-theme') || 'dark';
+          const next = want === 'light' || want === 'dark' ? want : cur === 'light' ? 'dark' : 'light';
+          document.documentElement.setAttribute('data-theme', next);
+          try { localStorage.setItem('rootward.theme', next); } catch { /* ignore */ }
+          paintTheme();
+          print('theme → ' + next, 'term-ok');
+        },
+        decode: (a) => { try { print(esc(decodeURIComponent(escape(atob(a.trim())))), 'term-ok'); } catch { print('invalid base64', 'term-err'); } },
+        encode: (a) => print(btoa(unescape(encodeURIComponent(a))), 'term-ok'),
+        rot13: (a) => print(esc(rot13(a)), 'term-ok'),
+        reverse: (a) => print(esc([...a].reverse().join('')), 'term-ok'),
+        hex: (a) => print([...new TextEncoder().encode(a)].map((b) => b.toString(16).padStart(2, '0')).join(''), 'term-ok'),
+        unhex: (a) => {
+          try {
+            const bytes = a.trim().replace(/\s+/g, '').match(/.{1,2}/g)!.map((h) => parseInt(h, 16));
+            print(esc(new TextDecoder().decode(new Uint8Array(bytes))), 'term-ok');
+          } catch { print('invalid hex', 'term-err'); }
+        },
+        sha256: async (a) => {
+          const data = new TextEncoder().encode(a.trim().toLowerCase());
+          const buf = await crypto.subtle.digest('SHA-256', data);
+          print([...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join(''), 'term-ok');
+        },
+        whoami: () => { const st = load(); const r = rankFor(st.xp); print(`${esc(r.name[lang()])} — ${st.xp} XP — ${st.flags.length} flags`, 'term-ok'); },
+        clear: () => { out.innerHTML = ''; },
+      };
+
+      // command history (↑/↓)
+      const history: string[] = [];
+      let hi = 0;
+      inp.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowUp') { e.preventDefault(); if (hi > 0) inp.value = history[--hi] || ''; return; }
+        if (e.key === 'ArrowDown') { e.preventDefault(); hi = Math.min(hi + 1, history.length); inp.value = history[hi] || ''; return; }
+        if (e.key !== 'Enter') return;
+        const line = inp.value.trim();
+        inp.value = '';
+        if (!line) return;
+        history.push(line); hi = history.length;
+        print('<span class="ps">root@rootward:~#</span> ' + esc(line));
+        const [cmd, ...restArgs] = line.split(' ');
+        const fn = commands[cmd.toLowerCase()];
+        if (fn) fn(restArgs.join(' ')); else print('command not found: ' + esc(cmd) + ' (try "help")', 'term-err');
+      });
+    </script>
+  </body>
+</html>

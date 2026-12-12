@@ -1,0 +1,27 @@
+---
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const target = `${base}/en/`;
+---
+
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="refresh" content={`0;url=${target}`} />
+    <link rel="canonical" href={target} />
+    <title>Rootward</title>
+    <script is:inline define:vars={{ target }}>
+      try {
+        const raw = localStorage.getItem('rootward.v1');
+        const lang = raw ? (JSON.parse(raw).lang || 'en') : 'en';
+        const b = target.replace(/\/en\/$/, '');
+        location.replace(b + '/' + lang + '/');
+      } catch (e) {
+        location.replace(target);
+      }
+    </script>
+  </head>
+  <body style="background:#212121;color:#c3e88d;font-family:'Courier New',monospace;padding:40px;">
+    &gt;_ booting Rootward… <a href={target} style="color:#00e5ff;">enter</a>
+  </body>
+</html>

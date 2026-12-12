@@ -1,0 +1,58 @@
+import type { L } from './types';
+
+export interface Term {
+  term: string;
+  def: L;
+}
+
+/** The jargon decoder — alphabetical-ish, grouped loosely by theme. */
+export const GLOSSARY: Term[] = [
+  { term: '0-day', def: { en: 'A vulnerability unknown to the vendor, with no patch available — attackers have a head start.', es: 'Vulnerabilidad desconocida para el fabricante y sin parche — los atacantes van por delante.' } },
+  { term: 'APT', def: { en: 'Advanced Persistent Threat: a well-resourced, stealthy attacker (often state-sponsored) that stays in a network long-term.', es: 'Advanced Persistent Threat: atacante con muchos recursos y sigiloso (a menudo estatal) que permanece en la red a largo plazo.' } },
+  { term: 'Attack surface', def: { en: 'The sum of all points where an attacker could try to get in or extract data.', es: 'La suma de todos los puntos por donde un atacante podría entrar o extraer datos.' } },
+  { term: 'Backdoor', def: { en: 'A hidden method of bypassing normal authentication to access a system.', es: 'Método oculto para saltarse la autenticación normal y acceder a un sistema.' } },
+  { term: 'BSSID / ESSID', def: { en: 'BSSID = the AP\'s MAC address; ESSID = the human-readable Wi-Fi network name.', es: 'BSSID = la MAC del punto de acceso; ESSID = el nombre legible de la red Wi-Fi.' } },
+  { term: 'Deauth', def: { en: 'Forged 802.11 deauthentication frames that kick clients off a Wi-Fi network.', es: 'Tramas 802.11 de desautenticación falsificadas que echan a los clientes de una red Wi-Fi.' } },
+  { term: 'Evil twin', def: { en: 'A rogue access point cloning a legitimate SSID to phish users or intercept traffic.', es: 'Un punto de acceso falso que clona un SSID legítimo para engañar a usuarios o interceptar tráfico.' } },
+  { term: 'Base64', def: { en: 'An encoding (not encryption) that represents binary data as ASCII text. Trivially reversible.', es: 'Codificación (no cifrado) que representa datos binarios como texto ASCII. Reversible sin esfuerzo.' } },
+  { term: 'Bind shell', def: { en: 'A shell where the target listens on a port and the attacker connects in.', es: 'Shell en la que el objetivo escucha en un puerto y el atacante se conecta.' } },
+  { term: 'Brute force', def: { en: 'Trying many values (passwords, keys) until one works.', es: 'Probar muchos valores (contraseñas, claves) hasta que uno funciona.' } },
+  { term: 'Bug bounty', def: { en: 'A program that pays researchers for responsibly reporting vulnerabilities.', es: 'Programa que paga a investigadores por reportar vulnerabilidades de forma responsable.' } },
+  { term: 'C2 (C&C)', def: { en: 'Command and Control: infrastructure attackers use to remotely control compromised machines.', es: 'Command and Control: infraestructura que usan los atacantes para controlar máquinas comprometidas.' } },
+  { term: 'CIA triad', def: { en: 'Confidentiality, Integrity, Availability — the three pillars every control protects.', es: 'Confidencialidad, Integridad, Disponibilidad — los tres pilares que protege todo control.' } },
+  { term: 'CVE', def: { en: 'Common Vulnerabilities and Exposures: a unique ID for a specific known vulnerability.', es: 'Common Vulnerabilities and Exposures: ID único de una vulnerabilidad conocida concreta.' } },
+  { term: 'CVSS', def: { en: 'A 0–10 score rating a vulnerability\'s severity.', es: 'Puntuación de 0 a 10 que valora la gravedad de una vulnerabilidad.' } },
+  { term: 'CWE', def: { en: 'Common Weakness Enumeration: the category/type of a flaw (e.g. CWE-89 SQLi).', es: 'Common Weakness Enumeration: la categoría/tipo de un fallo (p. ej. CWE-89 SQLi).' } },
+  { term: 'CTF', def: { en: 'Capture The Flag: a legal competition of security puzzles.', es: 'Capture The Flag: competición legal de retos de seguridad.' } },
+  { term: 'Enumeration', def: { en: 'Systematically extracting details (users, shares, versions) from a target.', es: 'Extraer de forma sistemática detalles (usuarios, recursos, versiones) de un objetivo.' } },
+  { term: 'Exploit', def: { en: 'Code or a technique that takes advantage of a vulnerability.', es: 'Código o técnica que aprovecha una vulnerabilidad.' } },
+  { term: 'Footprinting', def: { en: 'Early recon to build a profile of the target.', es: 'Reconocimiento inicial para crear un perfil del objetivo.' } },
+  { term: 'Hash', def: { en: 'A one-way fixed-length fingerprint of data; cannot be reversed, only guessed against.', es: 'Huella de longitud fija y de una sola vía; no se revierte, solo se adivina contra ella.' } },
+  { term: 'Handshake (WPA)', def: { en: 'The 4-way EAPOL exchange when a device joins Wi-Fi; captured to crack WPA2 offline.', es: 'El intercambio EAPOL de 4 pasos al conectarse a Wi-Fi; se captura para crackear WPA2 offline.' } },
+  { term: 'Hardening', def: { en: 'Reducing a system\'s attack surface via secure configuration.', es: 'Reducir la superficie de ataque de un sistema con configuración segura.' } },
+  { term: 'PMKID', def: { en: 'A value some APs leak in one frame, enabling clientless WPA2 cracking.', es: 'Un valor que algunos APs filtran en una trama, permite crackear WPA2 sin cliente.' } },
+  { term: 'IDOR', def: { en: 'Insecure Direct Object Reference: accessing another user\'s data by changing an ID.', es: 'Insecure Direct Object Reference: acceder a datos de otro usuario cambiando un ID.' } },
+  { term: 'IOC', def: { en: 'Indicator of Compromise: forensic evidence (a hash, IP, domain) that an attack happened.', es: 'Indicador de Compromiso: evidencia forense (un hash, IP, dominio) de que hubo un ataque.' } },
+  { term: 'Kerberoasting', def: { en: 'Requesting AD service tickets to crack service-account passwords offline.', es: 'Pedir tickets de servicio de AD para crackear contraseñas de cuentas de servicio offline.' } },
+  { term: 'Lateral movement', def: { en: 'Pivoting from one compromised host to others inside a network.', es: 'Pivotar de un host comprometido a otros dentro de una red.' } },
+  { term: 'MITM', def: { en: 'Man-in-the-Middle: intercepting/altering traffic between two parties.', es: 'Man-in-the-Middle: interceptar/alterar el tráfico entre dos partes.' } },
+  { term: 'MFA / 2FA', def: { en: 'Multi/Two-Factor Authentication: requiring more than a password to log in.', es: 'Autenticación multifactor/de dos factores: exigir algo más que una contraseña para entrar.' } },
+  { term: 'Payload', def: { en: 'The code that executes after a successful exploit (e.g. a reverse shell).', es: 'El código que se ejecuta tras un exploit exitoso (p. ej. una reverse shell).' } },
+  { term: 'Pentest', def: { en: 'Authorized simulated attack to find and report weaknesses.', es: 'Ataque simulado autorizado para encontrar y reportar debilidades.' } },
+  { term: 'Phishing', def: { en: 'Tricking people into revealing credentials or running malware, usually via email.', es: 'Engañar a personas para que revelen credenciales o ejecuten malware, normalmente por email.' } },
+  { term: 'Pivoting', def: { en: 'Using a compromised machine as a relay to reach networks you couldn\'t before.', es: 'Usar una máquina comprometida como relé para alcanzar redes antes inaccesibles.' } },
+  { term: 'Privilege escalation', def: { en: 'Going from low privileges to admin/root on a system.', es: 'Pasar de privilegios bajos a admin/root en un sistema.' } },
+  { term: 'Reverse shell', def: { en: 'A shell where the target connects back to the attacker (bypasses inbound firewalls).', es: 'Shell en la que el objetivo se conecta de vuelta al atacante (evita firewalls de entrada).' } },
+  { term: 'RCE', def: { en: 'Remote Code Execution: running arbitrary code on a remote machine. Usually critical.', es: 'Remote Code Execution: ejecutar código arbitrario en una máquina remota. Normalmente crítico.' } },
+  { term: 'Recon', def: { en: 'Reconnaissance: gathering information about a target.', es: 'Reconocimiento: recopilar información sobre un objetivo.' } },
+  { term: 'Salt', def: { en: 'Random per-user value added before hashing a password to defeat precomputation.', es: 'Valor aleatorio por usuario que se añade antes de hashear una contraseña para frustrar el precálculo.' } },
+  { term: 'SIEM', def: { en: 'Security Information and Event Management: centralizes logs and runs detections.', es: 'Security Information and Event Management: centraliza logs y ejecuta detecciones.' } },
+  { term: 'SOC', def: { en: 'Security Operations Center: the team/room that monitors and responds to threats.', es: 'Security Operations Center: el equipo/sala que monitoriza y responde a amenazas.' } },
+  { term: 'SQLi', def: { en: 'SQL Injection: injecting SQL via unsanitized input to manipulate a database.', es: 'SQL Injection: inyectar SQL mediante entrada sin sanear para manipular una base de datos.' } },
+  { term: 'SSRF', def: { en: 'Server-Side Request Forgery: making the server send requests you control.', es: 'Server-Side Request Forgery: hacer que el servidor envíe peticiones que tú controlas.' } },
+  { term: 'SUID', def: { en: 'A Unix permission bit making a binary run with its owner\'s privileges.', es: 'Bit de permiso Unix que hace que un binario se ejecute con los privilegios de su propietario.' } },
+  { term: 'TTP', def: { en: 'Tactics, Techniques, Procedures: how an adversary operates (see MITRE ATT&CK).', es: 'Tácticas, Técnicas y Procedimientos: cómo opera un adversario (ver MITRE ATT&CK).' } },
+  { term: 'VDP', def: { en: 'Vulnerability Disclosure Program: authorization to report bugs (often unpaid).', es: 'Programa de divulgación de vulnerabilidades: autorización para reportar bugs (a menudo sin pago).' } },
+  { term: 'XSS', def: { en: 'Cross-Site Scripting: injecting JavaScript that runs in victims\' browsers.', es: 'Cross-Site Scripting: inyectar JavaScript que se ejecuta en el navegador de las víctimas.' } },
+  { term: 'Zero trust', def: { en: 'A model that never trusts implicitly; every request is verified.', es: 'Modelo que nunca confía de forma implícita; cada petición se verifica.' } },
+];

@@ -1,0 +1,124 @@
+---
+import Base from '../../layouts/Base.astro';
+import { MODULES, TOTAL_XP, TOTAL_FLAGS } from '../../data/modules';
+import { t, type UIKey } from '../../data/i18n';
+import { LANGS, type Lang, type Module } from '../../data/types';
+
+export function getStaticPaths() {
+  return LANGS.map((lang) => ({ params: { lang } }));
+}
+
+const lang = Astro.params.lang as Lang;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const p = (path: string) => `${base}/${lang}${path}`;
+const L = (k: UIKey) => t(lang, k);
+
+const tiers: { id: Module['tier']; key: UIKey }[] = [
+  { id: 'init', key: 'tier_init' },
+  { id: 'core', key: 'tier_core' },
+  { id: 'offense', key: 'tier_offense' },
+  { id: 'defense', key: 'tier_defense' },
+  { id: 'pro', key: 'tier_pro' },
+];
+---
+
+<Base title={L('nav_map')} lang={lang} active="map">
+  <section class="panel" style="padding:26px 28px;margin-bottom:24px;overflow:hidden;">
+    <div style="max-width:760px;">
+      <p class="muted" style="font-size:.82rem;margin:0 0 6px;">root@rootward:~$ ./start.sh</p>
+      <p style="font-size:1.05rem;color:var(--fg);max-width:620px;margin:0 0 16px;">{L('tagline')}</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn" href={p('/mindset')}>▶ {L('start')}</a>
+        <a class="btn ghost" href={p('/ctf')}>⚑ {L('nav_ctf')}</a>
+      </div>
+      <div style="display:flex;gap:24px;flex-wrap:wrap;margin-top:18px;font-size:.84rem;">
+        <span class="muted">[ <b style="color:var(--cyan)">{MODULES.length}</b> {L('module')}s ]</span>
+        <span class="muted">[ <b style="color:var(--yellow)">{TOTAL_XP.toLocaleString()}</b> {L('xp')} ]</span>
+        <span class="muted">[ <b style="color:var(--magenta)">{TOTAL_FLAGS}</b> {L('flags')} ]</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel tier-core" style="padding:16px 20px 18px;margin-bottom:26px;">
+    <div class="frame-title">{L('progress')}</div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <span class="muted">overall_completion</span>
+      <span class="muted" id="prog-label">0 / {MODULES.length}</span>
+    </div>
+    <div class="bar"><span id="prog-bar" style="width:0%"></span></div>
+  </section>
+
+  {
+    tiers.map((tier) => {
+      const mods = MODULES.filter((m) => m.tier === tier.id);
+      if (!mods.length) return null;
+      return (
+        <section style="margin-bottom:30px;" class={`tier-${tier.id}`}>
+          <h2 style="font-size:1rem;letter-spacing:1px;color:var(--tc);white-space:nowrap;overflow:hidden;">
+            <span style="color:var(--line-2)">──[</span> {L(tier.key)} <span style="color:var(--line-2)">]──────────────────────────────────────────────</span>
+          </h2>
+          <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr));">
+            {mods.map((m) => (
+              <a href={p('/' + m.id)} class="panel mod-card" data-mod={m.id} style="padding:18px 18px 16px;display:block;position:relative;border-left:3px solid var(--tc);">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
+                  <div style="font-size:1.8rem;line-height:1;">{m.icon}</div>
+                  <span class="badge mod-badge" data-mod={m.id}>
+                    {String(m.num).padStart(2, '0')}
+                  </span>
+                </div>
+                <h3 style="margin:10px 0 4px;font-size:1.05rem;">{m.title[lang]}</h3>
+                <p class="muted" style="font-size:.84rem;margin:0 0 12px;min-height:3em;">
+                  {m.tagline[lang]}
+                </p>
+                <div style="display:flex;justify-content:space-between;align-items:center;font-size:.76rem;" class="muted">
+                  <span>⏱ {m.minutes} {L('minutes')}</span>
+                  <span style="color:var(--yellow)">+{m.xp + m.challenge.xp + 250} {L('xp')}</span>
+                </div>
+              </a>
+            ))}
+          </div>
+        </section>
+      );
+    })
+  }
+
+  <div class="ethics" style="margin:8px 0 10px;">
+    <span>⚠</span><span>{L('ethics_banner')}</span>
+  </div>
+</Base>
+
+<style>
+  .mod-card { transition: transform 0.1s, box-shadow 0.2s; }
+  .mod-card:hover { transform: translateY(-3px); box-shadow: 0 8px 26px rgba(0, 0, 0, 0.5); }
+</style>
+
+<script>
+  import { load } from '../../scripts/game';
+  import { MODULES } from '../../data/modules';
+
+  function moduleDone(st: any, id: string) {
+    const m = MODULES.find((x) => x.id === id)!;
+    return st.lessonsRead.includes(id) && st.quizzes.includes(id) && st.flags.includes(m.challenge.hash);
+  }
+  function paint() {
+    const st = load();
+    let done = 0;
+    MODULES.forEach((m) => {
+      const card = document.querySelector(`.mod-card[data-mod="${m.id}"]`) as HTMLElement | null;
+      const badge = document.querySelector(`.mod-badge[data-mod="${m.id}"]`) as HTMLElement | null;
+      if (moduleDone(st, m.id)) {
+        done++;
+        badge?.classList.add('done');
+        if (badge) badge.textContent = '✓ ' + String(m.num).padStart(2, '0');
+        if (card) card.style.boxShadow = '0 0 0 1px var(--neon-dim) inset';
+      }
+    });
+    const bar = document.getElementById('prog-bar') as HTMLElement | null;
+    const label = document.getElementById('prog-label');
+    const pct = Math.round((done / MODULES.length) * 100);
+    if (bar) bar.style.width = pct + '%';
+    if (label) label.textContent = `${done} / ${MODULES.length} · ${pct}%`;
+  }
+  paint();
+  window.addEventListener('rootward:update', paint);
+</script>

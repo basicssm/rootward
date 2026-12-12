@@ -1,0 +1,223 @@
+---
+import Base from '../../layouts/Base.astro';
+import { MODULES } from '../../data/modules';
+import { ACHIEVEMENTS, RANKS } from '../../data/game';
+import { t, type UIKey } from '../../data/i18n';
+import { LANGS, type Lang } from '../../data/types';
+
+export function getStaticPaths() {
+  return LANGS.map((lang) => ({ params: { lang } }));
+}
+const lang = Astro.params.lang as Lang;
+const L = (k: UIKey) => t(lang, k);
+const achievements = ACHIEVEMENTS.map((a) => ({ id: a.id, icon: a.icon, name: a.name[lang], desc: a.desc[lang] }));
+const ranks = RANKS.map((r) => ({ name: r.name[lang], minXp: r.minXp, color: r.color }));
+---
+
+<Base title={L('nav_profile')} lang={lang} active="profile">
+  <h1>👤 {L('nav_profile')}</h1>
+
+  <!-- rank card -->
+  <section class="panel" style="padding:26px 28px;margin:16px 0 24px;position:relative;overflow:hidden;">
+    <div style="display:flex;gap:22px;align-items:center;flex-wrap:wrap;">
+      <div id="rank-badge" style="width:88px;height:88px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:2.2rem;border:2px solid var(--neon);box-shadow:0 0 26px rgba(51,255,94,.35);">&gt;_</div>
+      <div style="flex:1;min-width:220px;">
+        <div class="muted" style="font-size:.78rem;text-transform:uppercase;letter-spacing:2px;">{L('rank')}</div>
+        <h2 id="rank-name" style="margin:.1em 0;font-size:1.8rem;">—</h2>
+        <div style="display:flex;gap:18px;flex-wrap:wrap;font-size:.85rem;">
+          <span><b style="color:var(--yellow)" id="xp-val">0</b> {L('xp')}</span>
+        </div>
+        <div class="bar" style="margin-top:12px;"><span id="rank-bar" style="width:0%"></span></div>
+        <div class="muted" id="next-rank" style="font-size:.78rem;margin-top:6px;"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- stats -->
+  <section class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:24px;">
+    <div class="panel center" style="padding:18px;">
+      <div style="font-size:2rem;font-weight:800;color:var(--neon);" id="st-mods">0</div>
+      <div class="muted" style="font-size:.78rem;">{L('modules_done')}</div>
+    </div>
+    <div class="panel center" style="padding:18px;">
+      <div style="font-size:2rem;font-weight:800;color:var(--magenta);" id="st-flags">0</div>
+      <div class="muted" style="font-size:.78rem;">{L('flags')}</div>
+    </div>
+    <div class="panel center" style="padding:18px;">
+      <div style="font-size:2rem;font-weight:800;color:var(--yellow);" id="st-quiz">0</div>
+      <div class="muted" style="font-size:.78rem;">{L('quizzes_done')}</div>
+    </div>
+    <div class="panel center" style="padding:18px;">
+      <div style="font-size:2rem;font-weight:800;color:var(--orange);" id="st-streak">0</div>
+      <div class="muted" style="font-size:.78rem;">🔥 streak</div>
+    </div>
+  </section>
+
+  <!-- achievements -->
+  <section style="margin-bottom:24px;">
+    <h2 style="font-size:1rem;letter-spacing:1px;text-transform:uppercase;color:var(--cyan);">🏆 {L('achievements')} <span class="muted" style="font-size:.8rem;">(<span id="ach-count">0</span>/{achievements.length})</span></h2>
+    <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(200px,1fr));">
+      {
+        achievements.map((a) => (
+          <div class="panel ach" data-id={a.id} style="padding:14px 16px;opacity:.4;filter:grayscale(1);transition:all .3s;">
+            <div style="font-size:1.6rem;">{a.icon}</div>
+            <strong style="font-size:.92rem;">{a.name}</strong>
+            <p class="muted" style="margin:4px 0 0;font-size:.78rem;">{a.desc}</p>
+          </div>
+        ))
+      }
+    </div>
+  </section>
+
+  <!-- rank ladder -->
+  <section class="panel" style="padding:18px 22px;margin-bottom:24px;">
+    <h2 style="font-size:1rem;letter-spacing:1px;text-transform:uppercase;color:var(--purple);margin-top:0;">📊 {L('rank')} ladder</h2>
+    <div style="display:flex;flex-direction:column;gap:6px;">
+      {
+        ranks.map((r) => (
+          <div class="rank-row" data-min={r.minXp} style="display:flex;align-items:center;gap:10px;font-size:.88rem;padding:4px 0;">
+            <span style={`width:10px;height:10px;border-radius:50%;background:${r.color};box-shadow:0 0 8px ${r.color}`} />
+            <span style="flex:1;">{r.name}</span>
+            <span class="muted">{r.minXp.toLocaleString()} XP</span>
+          </div>
+        ))
+      }
+    </div>
+  </section>
+
+  <!-- backup & restore -->
+  <section class="panel" style="padding:16px 20px;margin-bottom:16px;">
+    <div class="frame-title">{L('backup')}</div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+      <button class="btn ghost" id="export-btn">↧ {L('export_p')}</button>
+      <button class="btn ghost" id="import-btn">↥ {L('import_p')}</button>
+      <input type="file" id="import-file" accept="application/json,.json" style="display:none;" />
+      <span id="backup-msg" style="font-size:.85rem;"></span>
+    </div>
+    <p class="muted" style="font-size:.78rem;margin:10px 0 0;">rootward-progress.json — {L('xp')}, {L('flags').toLowerCase()}, {L('achievements').toLowerCase()}.</p>
+  </section>
+
+  <!-- reset -->
+  <section class="panel" style="padding:16px 20px;border-color:var(--red);">
+    <button class="btn ghost" id="reset-btn" style="border-color:var(--red);color:var(--red);">⟲ {L('reset')}</button>
+  </section>
+</Base>
+
+<script define:vars={{ lang }}>
+  import { load, rankFor, nextRank, reset, grant, save } from '../../scripts/game';
+  import { MODULES } from '../../data/modules';
+  import { ACHIEVEMENTS } from '../../data/game';
+
+  function moduleDone(st, id) {
+    const m = MODULES.find((x) => x.id === id);
+    return st.lessonsRead.includes(id) && st.quizzes.includes(id) && st.flags.includes(m.challenge.hash);
+  }
+
+  function paint() {
+    const st = load();
+    const r = rankFor(st.xp);
+    const nr = nextRank(st.xp);
+
+    document.getElementById('rank-name').textContent = r.name[lang] || r.name.en;
+    document.getElementById('xp-val').textContent = st.xp.toLocaleString();
+    const badge = document.getElementById('rank-badge');
+    badge.style.borderColor = r.color;
+    badge.style.boxShadow = `0 0 26px ${r.color}55`;
+
+    const bar = document.getElementById('rank-bar');
+    const nextEl = document.getElementById('next-rank');
+    if (nr) {
+      const span = nr.minXp - r.minXp;
+      const prog = Math.min(100, Math.round(((st.xp - r.minXp) / span) * 100));
+      bar.style.width = prog + '%';
+      nextEl.textContent = `${nr.minXp - st.xp} XP → ${nr.name[lang] || nr.name.en}`;
+    } else {
+      bar.style.width = '100%';
+      nextEl.textContent = lang === 'es' ? '¡Rango máximo alcanzado!' : 'Max rank reached!';
+    }
+
+    const modsDone = MODULES.filter((m) => moduleDone(st, m.id)).length;
+    document.getElementById('st-mods').textContent = modsDone;
+    document.getElementById('st-flags').textContent = st.flags.length;
+    document.getElementById('st-quiz').textContent = st.quizzes.length;
+    document.getElementById('st-streak').textContent = st.streak || 0;
+
+    // retro-grant progress achievements (only persist if something actually changed)
+    const before = st.achievements.length;
+    if (modsDone >= Math.ceil(MODULES.length / 2)) grant(st, 'half');
+    if (st.flags.length >= MODULES.length) grant(st, 'all_flags');
+    if (st.achievements.length !== before) save(st);
+
+    let unlocked = 0;
+    document.querySelectorAll('.ach').forEach((el) => {
+      const id = el.getAttribute('data-id');
+      if (st.achievements.includes(id)) {
+        unlocked++;
+        el.style.opacity = '1';
+        el.style.filter = 'none';
+        el.style.borderColor = 'var(--neon-dim)';
+      }
+    });
+    document.getElementById('ach-count').textContent = unlocked;
+
+    document.querySelectorAll('.rank-row').forEach((row) => {
+      const min = Number(row.getAttribute('data-min'));
+      row.style.opacity = st.xp >= min ? '1' : '.4';
+    });
+  }
+  paint();
+  window.addEventListener('rootward:update', paint);
+
+  document.getElementById('reset-btn')?.addEventListener('click', () => {
+    const word = lang === 'es' ? 'Escribe WIPE para confirmar' : 'Type WIPE to confirm';
+    const ans = prompt(word);
+    if (ans === 'WIPE') { reset(); paint(); }
+  });
+
+  // ── export / import progress ──
+  const msg = document.getElementById('backup-msg');
+  function flash(text, ok) {
+    msg.innerHTML = `<span class="${ok ? 'result-ok' : 'result-bad'}">${text}</span>`;
+    setTimeout(() => { msg.innerHTML = ''; }, 4000);
+  }
+
+  document.getElementById('export-btn')?.addEventListener('click', () => {
+    const data = JSON.stringify(load(), null, 2);
+    const blob = new Blob([data], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const stamp = new Date().toISOString().slice(0, 10);
+    a.href = url;
+    a.download = `rootward-progress-${stamp}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  });
+
+  const fileInput = document.getElementById('import-file');
+  document.getElementById('import-btn')?.addEventListener('click', () => fileInput.click());
+  fileInput?.addEventListener('change', () => {
+    const file = fileInput.files && fileInput.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const obj = JSON.parse(String(reader.result));
+        // minimal shape validation before trusting the file
+        if (typeof obj !== 'object' || obj === null || !Array.isArray(obj.flags) || typeof obj.xp !== 'number') {
+          throw new Error('bad shape');
+        }
+        const cur = load();
+        const merged = { ...cur, ...obj };
+        save(merged);
+        paint();
+        flash(lang === 'es' ? '✓ Progreso importado' : '✓ Progress imported', true);
+      } catch {
+        flash(lang === 'es' ? '✗ Archivo no válido' : '✗ Invalid backup file', false);
+      }
+      fileInput.value = '';
+    };
+    reader.readAsText(file);
+  });
+</script>
