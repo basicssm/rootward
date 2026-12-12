@@ -1,27 +1,42 @@
 ---
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
-const target = `${base}/en/`;
+// No-JS fallback: Spanish is the default language.
+const fallback = `${base}/es/`;
 ---
 
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
   <head>
     <meta charset="utf-8" />
-    <meta http-equiv="refresh" content={`0;url=${target}`} />
-    <link rel="canonical" href={target} />
+    <meta http-equiv="refresh" content={`0;url=${fallback}`} />
+    <link rel="canonical" href={fallback} />
     <title>Rootward</title>
-    <script is:inline define:vars={{ target }}>
-      try {
-        const raw = localStorage.getItem('rootward.v1');
-        const lang = raw ? (JSON.parse(raw).lang || 'en') : 'en';
-        const b = target.replace(/\/en\/$/, '');
-        location.replace(b + '/' + lang + '/');
-      } catch (e) {
-        location.replace(target);
-      }
+    <script is:inline define:vars={{ base }}>
+      (function () {
+        try {
+          // 1) honour a saved language choice
+          var raw = localStorage.getItem('rootward.v1');
+          var saved = raw ? JSON.parse(raw).lang : null;
+          if (saved === 'en' || saved === 'es') {
+            location.replace(base + '/' + saved + '/');
+            return;
+          }
+          // 2) detect from the browser; 3) default to Spanish
+          var langs = navigator.languages || [navigator.language || ''];
+          var pick = 'es';
+          for (var i = 0; i < langs.length; i++) {
+            var code = (langs[i] || '').toLowerCase();
+            if (code.indexOf('en') === 0) { pick = 'en'; break; }
+            if (code.indexOf('es') === 0) { pick = 'es'; break; }
+          }
+          location.replace(base + '/' + pick + '/');
+        } catch (e) {
+          location.replace(base + '/es/');
+        }
+      })();
     </script>
   </head>
   <body style="background:#212121;color:#c3e88d;font-family:'Courier New',monospace;padding:40px;">
-    &gt;_ booting Rootward… <a href={target} style="color:#00e5ff;">enter</a>
+    &gt;_ booting Rootward… <a href={fallback} style="color:#82aaff;">enter</a>
   </body>
 </html>
